@@ -20,3 +20,6 @@ docs/problems/
 
 # Serena（本地工具缓存）
 .serena/
+
+# Qoder（本地 IDE 缓存）
+.qoder/
