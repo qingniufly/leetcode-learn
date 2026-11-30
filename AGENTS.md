@@ -35,6 +35,7 @@ docs/index.html + docs/problems/*.html   生成物（CI 里现生成，不提交
 | `problems/<id>-<slug>.json` | 题目配置：标题/难度/标签/讲解文案/复杂度表/动图轨道 | ✅ 手写，提交 |
 | `tools/build.py` | 生成器：跑轨迹函数 → 序列化成 JSON → 渲染页面 | ✅ 手写，提交 |
 | `tools/mock.py` | 闭卷默写 CLI：抽题 → 只给题面 → 计时 → 跟仓库解对拍 | ✅ 手写，提交 |
+| `tools/serve.py` | 本地预览服务器：给 HTML 发 no-cache，避免浏览器拿到旧页面 | ✅ 手写，提交 |
 | `docs/assets/site.js` | 通用播放器 + 渲染器注册表 | ✅ 手写，提交 |
 | `docs/assets/style.css` | 站点样式 | ✅ 手写，提交 |
 | `docs/templates/*.html` | 页面骨架（`{{占位符}}` 模板） | ✅ 手写，提交 |
@@ -82,7 +83,7 @@ id 用零填充后，字符串排序 == 数值排序，目录页的上下题导�
 python3 code/<你的文件>.py          # 自测必须全绿
 python3 tools/build.py --check      # 配置与轨迹函数必须对得上
 python3 tools/build.py              # 生成站点
-cd docs && python3 -m http.server 8000   # 浏览器里看一遍动画
+python3 tools/serve.py                   # 浏览器里看一遍动画（HTML 走 no-cache，重新构建后不用强刷）
 ```
 `--check` 会**真的执行每条轨道的轨迹函数**，所以死循环/异常会当场暴露。
 

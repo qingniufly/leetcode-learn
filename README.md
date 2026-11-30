@@ -242,7 +242,7 @@ def trace(s: str):
 
 ```bash
 python3 tools/build.py      # 生成 docs/index.html 与 docs/problems/*.html
-cd docs && python3 -m http.server 8000
+python3 tools/serve.py      # 本地预览（默认 8000 端口）；HTML 走 no-cache，重新构建后不用强刷
 ```
 
 推送 `main` 后，CI 会自动跑每道题的自测 → 校验配置 → 构建 → 部署 Pages。
