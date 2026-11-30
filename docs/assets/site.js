@@ -159,9 +159,36 @@
      帧字段：col（从最低位数的列号）digit carry result
      ================================================================== */
 
+  /* 帧里带 values 时，格子内容跟着算法一起变（原地排序 / 原地交换这类题）。
+     不带 values 的帧保持原样，所以老的题目配置完全不受影响。 */
+  function applyValues(slots, frame, prev) {
+    var vals = frame.values;
+    if (!vals) return;
+    var before = (prev && prev.values) || null;
+    for (var k = 0; k < slots.length && k < vals.length; k++) {
+      var text = String(vals[k]);
+      if (slots[k].box.textContent !== text) slots[k].box.textContent = text;
+      // 刚被改写过（交换 / 覆写）的格子亮一下，眼睛能跟上变化
+      slots[k].box.classList.toggle('is-changed', !!before && String(before[k]) !== text);
+    }
+  }
+
   RENDERERS.array = {
+    status: function (frame, view) {
+      /* 和默认状态行一致，只是「区间」的内容取当前帧的值（数组可能被原地改过） */
+      var out = [];
+      if (frame.i !== undefined && frame.i !== null) out.push(['i', '= ' + frame.i]);
+      if (frame.j !== undefined && frame.j !== null) out.push(['j', '= ' + frame.j]);
+      if (frame.window) {
+        var vals = frame.values || view.tokens || (view.lane.input || '').split('');
+        var txt = vals.slice(frame.window[0], frame.window[1] + 1).join(' ');
+        out.push(['区间', '[' + frame.window[0] + ', ' + frame.window[1] + '] = ' + txt]);
+      }
+      return out;
+    },
     build: function (view, lane) {
       view.tokens = view.tokens || lane.tokens || (lane.input || '').split('');
+      view.stageEl.classList.add('stage-array');   // 给交换弧线留出头顶空间
       view.ovEl = svgEl('svg', { class: 'v-ov' });
       view.slotsEl = el('div', 'v-slots');
       view.stageEl.appendChild(view.ovEl);
@@ -170,6 +197,7 @@
     },
     update: function (view, frame, prev) {
       paintBoxes(view.slots, frame, view.slots.length);
+      applyValues(view.slots, frame, prev);
       drawOverlay(view.stageEl, view.ovEl, view.slots, frame, prev);
     }
   };

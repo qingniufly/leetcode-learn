@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import argparse
 import ast
+import copy
 import html
 import importlib.util
 import inspect
@@ -575,7 +576,11 @@ def sample_output(meta: dict, args: list):
 
     # 先试标准解
     try:
-        value = getattr(getattr(module, class_name)(), methods[0])(*args)
+        work = copy.deepcopy(args)
+        value = getattr(getattr(module, class_name)(), methods[0])(*work)
+        if value is None and work != args:
+            # 原地修改类题目（如 75 颜色分类）：方法返回 None，答案写在实参里
+            value = work[0] if len(work) == 1 else work
         return json.dumps(value, ensure_ascii=False)
     except Exception:
         pass
@@ -598,6 +603,14 @@ def sample_output(meta: dict, args: list):
         # digits 渲染器里 result 是低位在前，拼成十进制要反过来
         return "".join(str(d) for d in reversed(result))
     return None
+
+
+def lc_url(meta: dict) -> str:
+    """LeetCode 的题目链接用英文标题 slug（sort-colors），不是零填充题号（0075）。"""
+    title_en = (meta.get("title_en") or "").strip().lower()
+    slug = "".join(ch if ch.isalnum() else "-" for ch in title_en)
+    slug = "-".join(part for part in slug.split("-") if part)
+    return "https://leetcode.cn/problems/%s/" % (slug or meta["id"])
 
 
 def render_blind(meta: dict) -> str:
@@ -637,7 +650,7 @@ def render_blind(meta: dict) -> str:
         '<div class="blind-head">'
         '<span class="diff diff-%s">%s</span>'
         '%s'
-        '<a class="blind-link" href="https://leetcode.cn/problems/%s/" target="_blank" rel="noopener">在 LeetCode 上打开 ↗</a>'
+        '<a class="blind-link" href="%s" target="_blank" rel="noopener">在 LeetCode 上打开 ↗</a>'
         '</div>'
         '<div class="blind-stmt md">%s</div>'
         '%s'
@@ -649,7 +662,7 @@ def render_blind(meta: dict) -> str:
         difficulty_class(meta.get("difficulty", "")),
         html.escape(meta.get("difficulty", "")),
         render_tags(meta.get("tags", [])),
-        html.escape(meta["id"]),
+        html.escape(lc_url(meta)),
         render_md(meta.get("statement", "")) or
         '<p class="blind-empty">这道题还没写题面，去 <code>problems/%s</code> 的 <code>statement</code> 字段补一条。</p>'
         % html.escape(meta.get("_file", "")),

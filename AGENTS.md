@@ -255,7 +255,7 @@ if __name__ == "__main__":
 
 | `demo.type` | 画什么 | 帧字段 |
 |---|---|---|
-| `array` | 一排格子 + 指针 + 区间 | `i` 当前指针、`j` 次指针、`window:[a,b]` 区间托架、`bracketLabels` 托架两端文字、`marks` 描边标记、`dropped` 虚线丢弃、`jump:{from,to,label}` 跳跃、`backLabel` 指针回退时的说明 |
+| `array` | 一排格子 + 指针 + 区间 | `i` 当前指针、`j` 次指针、`window:[a,b]` 区间托架、`bracketLabels` 托架两端文字、`marks` 描边标记、`dropped` 虚线丢弃、`jump:{from,to,label}` 跳跃、`backLabel` 指针回退时的说明、`values` 这一帧数组的真实内容（格子文字随之变化，原地修改类算法用；同一格不要同时进 `marks` 和 `dropped`，`marks` 优先级更高） |
 | `cells` | 一排表格单元（DP 表格） | `values` 单元格文字数组、`col` 当前格、`from` 来源格下标数组、`caption` 浮标 |
 | `triangle` | 居中三角形 | `rows` 二维数组、`row`/`col` 当前格、`from` 来源格 `[[r,c],...]`、`caption` |
 | `row` | 横向多条带（最后一条是当前行） | `rows` 带数组、`labels` 每条带的标题、`row` 当前带、`col` 当前列、`from` 来源格 `[[带,列],...]` |

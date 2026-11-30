@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import argparse
 import ast
+import copy
 import importlib.util
 import inspect
 import json
@@ -165,7 +166,7 @@ def print_statement(meta: dict) -> None:
     for label, args, names in sample_inputs(meta):
         print("%s：%s" % (label, fmt_args(args, names)))
     print()
-    print(_c("题面页： https://leetcode.cn/problems/%s/" % meta["id"], BLUE))
+    print(_c("题面页： %s" % _lc_url(meta), BLUE))
 
 
 # ---------------------------------------------------------------- 计时
@@ -211,6 +212,17 @@ def _call(module, class_name: str, method: str, args: list):
     if fn is None:
         raise SystemExit("你的 class %s 里没有方法 %s" % (class_name, method))
     return fn(*args)
+
+
+def _run(module, class_name: str, method: str, args: list) -> tuple:
+    """跑一次解法，返回 (返回值, 调用后的实参)。
+
+    两边都喂**深拷贝**：原地修改类题目（如 75 颜色分类，方法返回 None、
+    答案写在 nums 里）如果不拷贝，标准解会先把用例排好序，
+    用户那份拿到的就是排好的数组 —— 怎么写都「对」。
+    """
+    work = copy.deepcopy(args)
+    return _call(module, class_name, method, work), work
 
 
 def _same(got, want) -> bool:
@@ -267,17 +279,23 @@ def check(meta: dict, user_file: Path, extra_cases: list[list]) -> int:
     passed = failed = 0
     for args in cases:
         try:
-            want = _call(repo_module, std_class, method, args)
+            want_ret, want_args = _run(repo_module, std_class, method, args)
         except Exception as e:
             print("  标准解在这个用例上出错了，仓库可能有 bug：%s" % e)
             return 2
         try:
-            got = _call(user_module, user_class, method, args)
+            got_ret, got_args = _run(user_module, user_class, method, args)
         except Exception as e:
             failed += 1
             print("  %s 输入 %s" % (_c("❌", RED), fmt_args(args, names)))
             print("     你的解抛异常：%s: %s" % (type(e).__name__, e))
             continue
+        # 标准解返回 None 但改了实参 → 这题是「原地修改」，答案要看调用后的实参
+        inplace = want_ret is None and want_args != args
+        want = want_args if inplace else want_ret
+        got = got_args if inplace else got_ret
+        if inplace and len(want) == 1 and len(got) == 1:
+            want, got = want[0], got[0]     # 只有一个实参时，直接显示那个数组
         if _same(got, want):
             passed += 1
             print("  %s 输入 %s → %s" % (_c("✅", GREEN), fmt_args(args, names),
@@ -285,8 +303,10 @@ def check(meta: dict, user_file: Path, extra_cases: list[list]) -> int:
         else:
             failed += 1
             print("  %s 输入 %s" % (_c("❌", RED), fmt_args(args, names)))
-            print("     你的输出：%s" % json.dumps(got, ensure_ascii=False))
-            print("     正确输出：%s" % json.dumps(want, ensure_ascii=False))
+            print("     %s：%s" % ("你的 nums" if inplace else "你的输出",
+                                   json.dumps(got, ensure_ascii=False)))
+            print("     %s：%s" % ("正确 nums" if inplace else "正确输出",
+                                   json.dumps(want, ensure_ascii=False)))
     print(hr())
     print("  通过 %d / %d" % (passed, passed + failed))
     if failed:
@@ -297,6 +317,14 @@ def check(meta: dict, user_file: Path, extra_cases: list[list]) -> int:
 
 
 # ---------------------------------------------------------------- 看答案
+
+def _lc_url(meta: dict) -> str:
+    """LeetCode 的题目链接用的是英文标题 slug（sort-colors），不是题号（0075）。"""
+    title_en = (meta.get("title_en") or "").strip().lower()
+    slug = "".join(ch if ch.isalnum() else "-" for ch in title_en)
+    slug = "-".join(part for part in slug.split("-") if part)
+    return "https://leetcode.cn/problems/%s/" % (slug or meta["id"])
+
 
 def reveal(meta: dict) -> None:
     print()
@@ -316,7 +344,7 @@ def reveal(meta: dict) -> None:
             if i == 0:
                 print("  " + "-" * 40)
     print()
-    print(_c("题面页： https://leetcode.cn/problems/%s/" % meta["id"], BLUE))
+    print(_c("题面页： %s" % _lc_url(meta), BLUE))
 
 
 # ---------------------------------------------------------------- 主流程

@@ -195,6 +195,8 @@ button.v-btn:disabled { opacity: .38; cursor: default; }
 .v-status .v { font-weight: 600; font-family: var(--font-mono); }
 
 .v-stage { position: relative; padding: 20px 0 22px; }
+/* array 渲染器：交换 / 跳跃的弧线画在格子上方，多留一点头顶空间免得压到状态行 */
+.v-stage.stage-array { padding-top: 44px; }
 .v-ov { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; }
 .v-slots { position: relative; display: flex; gap: 5px; flex-wrap: wrap; }
 .v-slot { display: flex; flex-direction: column; align-items: center; }
@@ -335,6 +337,17 @@ footer { padding: 30px 0 42px; color: var(--muted-foreground); font-size: 13px; 
   border-color: var(--viz-series-3); border-width: 2px; opacity: 1;
 }
 .v-box.is-cur.is-mark { border-color: var(--viz-series-1); }
+
+/* 帧里带 values 时格子内容会变：刚被改写过的那几格闪一下，方便跟上交换 */
+.v-box.is-changed {
+  border-color: var(--viz-series-1); border-width: 2px;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--viz-series-1) 26%, transparent);
+  animation: v-changed .5s ease-out;
+}
+@keyframes v-changed {
+  0% { transform: translateY(-5px) scale(1.1); }
+  100% { transform: none; }
+}
 
 /* ---------------- digits 渲染器：竖式加法 ---------------- */
 
